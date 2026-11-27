@@ -28,3 +28,14 @@ def evaluate(test: pd.DataFrame, score: np.ndarray, budget: float = 0.3) -> dict
 
 def oracle(test: pd.DataFrame) -> np.ndarray:
     return test.true_uplift.to_numpy() + np.random.default_rng(0).normal(0, 1e-6, len(test))
+
+
+def profit_by_budget(test: pd.DataFrame, score: np.ndarray, budgets=(0.05, 0.1, 0.2, 0.3, 0.5, 1.0)) -> dict:
+    """Total campaign profit (per 10,000 subscribers) if the top `budget` share gets the offer."""
+    order = np.argsort(-score)
+    out = {}
+    for b in budgets:
+        k = int(len(test) * b)
+        chosen = test.iloc[order[:k]]
+        out[f"{int(b * 100)}%"] = round(10_000 / len(test) * (chosen.true_uplift.sum() * SAVED_VALUE - k * OFFER_COST))
+    return out
